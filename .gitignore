@@ -1,0 +1,19 @@
+# 비밀값·서비스 계정 키
+variable.env
+secret.env
+.env
+CONFIG/config.json
+*.json.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# 로컬 산출물
+*.log
+*.csv
+.DS_Store
+Thumbs.db
