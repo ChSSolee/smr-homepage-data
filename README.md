@@ -40,6 +40,7 @@ flowchart LR
 | MART | `TB_MART_DAILY_SITE` | 날짜 × 사이트 | 스코어카드·추이. 문의는 GA·Wix 기준 둘 다 |
 | MART | `TB_MART_DAILY_PAGE` | 날짜 × 사이트 × 페이지 | 페이지 순위·랜딩·CMS 상세 |
 | MART | `TB_MART_DAILY_ACQUISITION` | 날짜 × 사이트 × 유입 | 채널·UTM 성과 |
+| LOG | `TB_LOG_JOB_RUN` | job 실행 | 성공·실패, 처리 기간, 행 수, 처리 용량, 실패 사유. `main.py`가 모든 job을 감싸 기록(`Jobs/RunLog.py`) |
 
 ## 적재 규칙
 
@@ -51,7 +52,7 @@ flowchart LR
 ## 파일
 
 - `DATASETS.sql`: 데이터셋(`SMR_HOMEPAGE`) 생성. 테이블보다 먼저 한 번 실행
-- `TB_{계층}_*.sql`: 테이블 생성(DDL). 테이블 하나당 파일 하나, 파일명 = 테이블명. 계층 접두사 `RAW` / `L1` / `L2` / `MART`
+- `TB_{계층}_*.sql`: 테이블 생성(DDL). 테이블 하나당 파일 하나, 파일명 = 테이블명. 계층 접두사 `RAW` / `L1` / `L2` / `MART`, 실행 기록은 `LOG`
 - `LOAD/LOAD_TB_*.sql`: 매일 적재(DML). `@start_date`·`@end_date` 매개변수, 기간 안 날짜를 지우고 다시 넣음. 실행은 상위 폴더 `main.py`의 job
 - `TB_RAW_WIX_FORM_SUBMISSIONS`는 SQL 파일 없이 `Jobs/WixFormSubmissions.py`가 `MERGE`
 - `TB_L2_GA4_KEY_EVENTS`와 이벤트 횟수 컬럼(`contact_submits`·`pdf_downloads`·`toc_clicks`)은 GTM 이벤트 이름·매개변수 확정 후 적재 SQL 작성. 그 전에는 NULL

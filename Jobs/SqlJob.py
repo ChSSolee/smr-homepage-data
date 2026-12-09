@@ -26,5 +26,9 @@ class SqlJob:
         ])
         job = client_bq.query(sql, job_config=job_config)
         job.result()
+        # 여러 문장(DELETE + INSERT) 스크립트라 영향 행 수는 하위 작업 합계
+        rows_affected = sum(child.num_dml_affected_rows or 0
+                            for child in client_bq.list_jobs(parent_job=job.job_id))
         print(f"{self.table} 적재 완료: {start_date} ~ {end_date}, "
-              f"처리 {(job.total_bytes_processed or 0) / 1024 ** 2:.1f} MB")
+              f"행 {rows_affected}, 처리 {(job.total_bytes_processed or 0) / 1024 ** 2:.1f} MB")
+        return {"rows_affected": rows_affected, "bytes_processed": job.total_bytes_processed}

@@ -88,7 +88,7 @@ def WixFormSubmissions(start_date, end_date):
 
     if not rows:
         print("적재할 제출 없음")
-        return
+        return {"rows_affected": 0}
 
     struct_type = [
         ("submission_id", "STRING"), ("site", "STRING"), ("site_id", "STRING"),
@@ -105,3 +105,4 @@ def WixFormSubmissions(start_date, end_date):
                           job_config=bigquery.QueryJobConfig(query_parameters=[param]))
     job.result()
     print(f"TB_RAW_WIX_FORM_SUBMISSIONS MERGE 완료: {len(rows)}건 (변경 {job.num_dml_affected_rows}건)")
+    return {"rows_affected": job.num_dml_affected_rows, "bytes_processed": job.total_bytes_processed}

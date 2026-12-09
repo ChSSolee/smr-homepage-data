@@ -2,6 +2,7 @@ import sys
 
 from Jobs.Common import resolve_dates
 from Jobs.Ga4ExportCheck import Ga4ExportCheck
+from Jobs.RunLog import run_with_log
 from Jobs.SqlJob import SqlJob
 from Jobs.WixFormSubmissions import WixFormSubmissions
 
@@ -30,4 +31,4 @@ if __name__ == "__main__":
 
     start_date, end_date = resolve_dates(sys.argv[2:])
     print(f"job_name : {job_name} {start_date} ~ {end_date}")
-    JOBS[job_name](start_date, end_date)
+    run_with_log(job_name, JOBS[job_name], start_date, end_date)
