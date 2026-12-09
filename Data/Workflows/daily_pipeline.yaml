@@ -1,0 +1,140 @@
+# 일일 파이프라인: Wix 문의 수집 → GA4 도착 확인 → L1 → L2 → MART
+# 같은 Cloud Run Job(smr-homepage-data)을 job 이름만 바꿔 순서대로 실행. 실행 인자 {"start_date", "end_date"}는 선택(백필용)
+main:
+  params: [args]
+  steps:
+    - init:
+        assign:
+          - project: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+          - region: "asia-northeast3"
+          - job: "smr-homepage-data"
+          - dates: []
+    - set_dates:
+        switch:
+          - condition: ${args != null and "start_date" in args and "end_date" in args}
+            assign:
+              - dates: ${[args.start_date, args.end_date]}
+    # Wix 수집은 GA4 도착과 무관하므로 먼저 실행
+    - wix_form_submissions:
+        call: run_job
+        args:
+          project: ${project}
+          region: ${region}
+          job: ${job}
+          name: "wix_form_submissions"
+          dates: ${dates}
+    # GA4 일일 테이블 도착 시각이 일정하지 않음: 30분 간격 최대 6번 재확인 후 실패
+    - ga4_export_check:
+        try:
+          call: run_job
+          args:
+            project: ${project}
+            region: ${region}
+            job: ${job}
+            name: "ga4_export_check"
+            dates: ${dates}
+        retry:
+          predicate: ${always_retry}
+          max_retries: 6
+          backoff:
+            initial_delay: 1800
+            max_delay: 1800
+            multiplier: 1
+    - l1:
+        call: run_job
+        args:
+          project: ${project}
+          region: ${region}
+          job: ${job}
+          name: "l1_ga4_events"
+          dates: ${dates}
+    - l2:
+        parallel:
+          branches:
+            - sessions:
+                steps:
+                  - run:
+                      call: run_job
+                      args:
+                        project: ${project}
+                        region: ${region}
+                        job: ${job}
+                        name: "l2_ga4_sessions"
+                        dates: ${dates}
+            - page_views:
+                steps:
+                  - run:
+                      call: run_job
+                      args:
+                        project: ${project}
+                        region: ${region}
+                        job: ${job}
+                        name: "l2_ga4_page_views"
+                        dates: ${dates}
+    - mart:
+        parallel:
+          branches:
+            - daily_site:
+                steps:
+                  - run:
+                      call: run_job
+                      args:
+                        project: ${project}
+                        region: ${region}
+                        job: ${job}
+                        name: "mart_daily_site"
+                        dates: ${dates}
+            - daily_page:
+                steps:
+                  - run:
+                      call: run_job
+                      args:
+                        project: ${project}
+                        region: ${region}
+                        job: ${job}
+                        name: "mart_daily_page"
+                        dates: ${dates}
+            - daily_acquisition:
+                steps:
+                  - run:
+                      call: run_job
+                      args:
+                        project: ${project}
+                        region: ${region}
+                        job: ${job}
+                        name: "mart_daily_acquisition"
+                        dates: ${dates}
+    - done:
+        return: "OK"
+
+# Cloud Run Job 1회 실행(완료까지 대기). 인자: main.py <name> [start_date end_date]
+run_job:
+  params: [project, region, job, name, dates]
+  steps:
+    - build_args:
+        switch:
+          - condition: ${len(dates) == 2}
+            assign:
+              - container_args: ${[name, dates[0], dates[1]]}
+            next: run
+        next: no_dates
+    - no_dates:
+        assign:
+          - container_args: ${[name]}
+    - run:
+        call: googleapis.run.v2.projects.locations.jobs.run
+        args:
+          name: ${"projects/" + project + "/locations/" + region + "/jobs/" + job}
+          body:
+            overrides:
+              containerOverrides:
+                - args: ${container_args}
+        result: execution
+    - finish:
+        return: ${execution}
+
+always_retry:
+  params: [e]
+  steps:
+    - retry:
+        return: true

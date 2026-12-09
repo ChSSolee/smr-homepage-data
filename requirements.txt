@@ -1,7 +1,5 @@
 python-decouple
 google-cloud-bigquery
-google-cloud-storage
-google-cloud-secret-manager
 google-auth
 requests
 pandas
