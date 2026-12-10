@@ -53,7 +53,7 @@ main:
           branches:
             - sessions:
                 steps:
-                  - run:
+                  - run_l2_ga4_sessions:
                       call: run_job
                       args:
                         project: ${project}
@@ -63,7 +63,7 @@ main:
                         dates: ${dates}
             - page_views:
                 steps:
-                  - run:
+                  - run_l2_ga4_page_views:
                       call: run_job
                       args:
                         project: ${project}
@@ -85,7 +85,7 @@ main:
           branches:
             - daily_site:
                 steps:
-                  - run:
+                  - run_mart_daily_site:
                       call: run_job
                       args:
                         project: ${project}
@@ -95,7 +95,7 @@ main:
                         dates: ${dates}
             - daily_page:
                 steps:
-                  - run:
+                  - run_mart_daily_page:
                       call: run_job
                       args:
                         project: ${project}
@@ -105,7 +105,7 @@ main:
                         dates: ${dates}
             - daily_acquisition:
                 steps:
-                  - run:
+                  - run_mart_daily_acquisition:
                       call: run_job
                       args:
                         project: ${project}
