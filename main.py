@@ -11,7 +11,7 @@ from Jobs.WixFormSubmissions import WixFormSubmissions
 JOBS = {
     "wix_form_submissions": WixFormSubmissions,
     "ga4_export_check": Ga4ExportCheck,
-    # SQL 적재: Data/SQL/LOAD/LOAD_<테이블>.sql
+    # SQL 적재: Jobs/Queries/LOAD_<테이블>.sql
     "l1_ga4_events": SqlJob("TB_L1_GA4_EVENTS"),
     "l2_ga4_sessions": SqlJob("TB_L2_GA4_SESSIONS"),
     "l2_ga4_page_views": SqlJob("TB_L2_GA4_PAGE_VIEWS"),

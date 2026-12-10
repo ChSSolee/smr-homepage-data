@@ -1,5 +1,7 @@
 -- TB_L2_GA4_PAGE_VIEWS 적재: TB_L1_GA4_EVENTS의 page_view → 세션 안 순서·이전·다음 페이지, @start_date~@end_date 교체
 -- 페이지 참여 시간: 해당 page_view부터 다음 page_view 전까지 발생한 이벤트의 engagement_time_msec 합
+-- DELETE·INSERT를 한 트랜잭션으로 묶음(INSERT 실패 시 DELETE도 되돌림)
+BEGIN TRANSACTION;
 DELETE FROM `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_PAGE_VIEWS`
 WHERE event_date BETWEEN @start_date AND @end_date;
 INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_PAGE_VIEWS` (
@@ -23,7 +25,9 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_PAGE_VIEWS` (
     loaded_at
   ) WITH ev AS (
     -- 자정을 넘긴 세션의 순서를 맞추기 위해 하루 앞부터 읽음
-    SELECT *
+    -- 테스트 여부는 세션 단위(테스트 세션에서 넘어가 본 운영 도메인 페이지도 제외)
+    SELECT * EXCEPT (is_test_traffic),
+      LOGICAL_OR(is_test_traffic) OVER (PARTITION BY session_key) AS is_test_traffic
     FROM `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS`
     WHERE event_date BETWEEN DATE_SUB(@start_date, INTERVAL 1 DAY)
       AND @end_date
@@ -92,3 +96,4 @@ FROM pv
   LEFT JOIN eng ON eng.session_key = pv.session_key
   AND eng.pv_ts = pv.event_ts
 WHERE pv.event_date BETWEEN @start_date AND @end_date;
+COMMIT TRANSACTION;

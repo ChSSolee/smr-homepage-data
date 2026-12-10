@@ -1,5 +1,5 @@
 # Cloud Run Job 이미지: main.py <job_name> [start_date] [end_date]
-FROM python:3.14-slim
+FROM python:3.14
 
 ENV PYTHONUNBUFFERED=1 TZ=Asia/Seoul
 WORKDIR /app

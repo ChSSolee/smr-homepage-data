@@ -62,8 +62,10 @@ def _fetch(site_id: str, form_id: str, since: datetime, until: datetime) -> list
 
 # 사이트별 문의 제출 → TB_RAW_WIX_FORM_SUBMISSIONS MERGE. 입력값(이름·이메일·내용)은 저장하지 않음
 def WixFormSubmissions(start_date, end_date):
+    # 키 미발급 시 실패 대신 건너뜀(뒤 GA4 단계가 멈추지 않도록). TB_LOG_JOB_RUN에는 SKIPPED로 기록
     if not WIX_API_KEY:
-        raise ValueError("WIX_API_KEY 비어 있음 (secret.env 또는 Secret Manager 환경변수)")
+        print("WIX_API_KEY 비어 있음, 건너뜀 (secret.env 또는 Secret Manager 환경변수)")
+        return {"status": "SKIPPED"}
     since = datetime.combine(start_date, time.min, KST)
     until = datetime.combine(end_date + timedelta(days=1), time.min, KST)
 

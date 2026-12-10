@@ -53,6 +53,6 @@ flowchart LR
 
 - `DATASETS.sql`: 데이터셋(`SMR_HOMEPAGE`) 생성. 테이블보다 먼저 한 번 실행
 - `TB_{계층}_*.sql`: 테이블 생성(DDL). 테이블 하나당 파일 하나, 파일명 = 테이블명. 계층 접두사 `RAW` / `L1` / `L2` / `MART`, 실행 기록은 `LOG`
-- `LOAD/LOAD_TB_*.sql`: 매일 적재(DML). `@start_date`·`@end_date` 매개변수, 기간 안 날짜를 지우고 다시 넣음. 실행은 상위 폴더 `main.py`의 job
+- `Jobs/Queries/LOAD_TB_*.sql`: 매일 적재(DML). `@start_date`·`@end_date` 매개변수, 기간 안 날짜를 한 트랜잭션으로 지우고 다시 넣음. `main.py`의 job이 실행
 - `TB_RAW_WIX_FORM_SUBMISSIONS`는 SQL 파일 없이 `Jobs/WixFormSubmissions.py`가 `MERGE`
 - `TB_L2_GA4_KEY_EVENTS`와 이벤트 횟수 컬럼(`contact_submits`·`pdf_downloads`·`toc_clicks`)은 GTM 이벤트 이름·매개변수 확정 후 적재 SQL 작성. 그 전에는 NULL

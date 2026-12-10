@@ -1,5 +1,7 @@
 -- TB_L2_GA4_SESSIONS 적재: TB_L1_GA4_EVENTS → 세션 1개 = 1행, @start_date~@end_date 세션 시작일 기준 교체
 -- 유입: 세션 안 첫 UTM(collected_traffic_source) → 없으면 첫 이벤트의 외부 page_referrer → 둘 다 없으면 (direct)
+-- DELETE·INSERT를 한 트랜잭션으로 묶음(INSERT 실패 시 DELETE도 되돌림)
+BEGIN TRANSACTION;
 DELETE FROM `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS`
 WHERE session_date BETWEEN @start_date AND @end_date;
 INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS` (
@@ -121,7 +123,12 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS` (
         )
         ELSE '(none)'
       END AS medium_resolved,
-      IF(utm.source IS NOT NULL, utm.campaign, NULL) AS campaign_resolved
+      -- GA4가 UTM 없는 유입에도 '(organic)'·'(referral)' 같은 괄호 값을 넣음 → 실제 캠페인만 남김
+      IF(
+        utm.source IS NOT NULL AND NOT REGEXP_CONTAINS(COALESCE(utm.campaign, '(not set)'), r'^\(.*\)$'),
+        utm.campaign,
+        NULL
+      ) AS campaign_resolved
     FROM src
   )
 SELECT DATE(session_start_ts, 'Asia/Seoul') AS session_date,
@@ -170,3 +177,4 @@ SELECT DATE(session_start_ts, 'Asia/Seoul') AS session_date,
   is_test_traffic,
   CURRENT_TIMESTAMP() AS loaded_at
 FROM attributed;
+COMMIT TRANSACTION;

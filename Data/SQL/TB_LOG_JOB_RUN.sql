@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS `smr-homepage.SMR_HOMEPAGE.TB_LOG_JOB_RUN` (
   job_name STRING NOT NULL OPTIONS(description='main.py JOBS 키 (l1_ga4_events 등)'),
   start_date DATE OPTIONS(description='처리한 데이터 시작일'),
   end_date DATE OPTIONS(description='처리한 데이터 종료일'),
-  status STRING NOT NULL OPTIONS(description='SUCCESS / FAILED'),
+  status STRING NOT NULL OPTIONS(description='SUCCESS / FAILED / SKIPPED (실행 조건 미충족, 예: Wix API 키 없음)'),
   started_at TIMESTAMP NOT NULL OPTIONS(description='실행 시작 시각'),
   finished_at TIMESTAMP OPTIONS(description='실행 종료 시각'),
   duration_sec FLOAT64 OPTIONS(description='소요 시간 (초)'),

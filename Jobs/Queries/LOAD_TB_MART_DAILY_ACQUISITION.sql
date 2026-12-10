@@ -1,4 +1,6 @@
 -- TB_MART_DAILY_ACQUISITION 적재: 세션 → 날짜 × 사이트 × 유입(채널·소스·매체·캠페인), @start_date~@end_date 교체. 테스트 트래픽 제외
+-- DELETE·INSERT를 한 트랜잭션으로 묶음(INSERT 실패 시 DELETE도 되돌림)
+BEGIN TRANSACTION;
 DELETE FROM `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_ACQUISITION`
 WHERE date BETWEEN @start_date AND @end_date;
 INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_ACQUISITION` (
@@ -42,3 +44,4 @@ GROUP BY date,
   source,
   medium,
   campaign;
+COMMIT TRANSACTION;

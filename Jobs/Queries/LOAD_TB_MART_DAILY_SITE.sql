@@ -1,4 +1,6 @@
 -- TB_MART_DAILY_SITE 적재: 세션·페이지 조회·Wix 문의 → 날짜 × 사이트, @start_date~@end_date 교체. 테스트 트래픽 제외
+-- DELETE·INSERT를 한 트랜잭션으로 묶음(INSERT 실패 시 DELETE도 되돌림)
+BEGIN TRANSACTION;
 DELETE FROM `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_SITE`
 WHERE date BETWEEN @start_date AND @end_date;
 INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_SITE` (
@@ -89,3 +91,4 @@ FROM keys k
   LEFT JOIN s USING (date, hostname)
   LEFT JOIN p USING (date, hostname)
   LEFT JOIN w USING (date, hostname);
+COMMIT TRANSACTION;

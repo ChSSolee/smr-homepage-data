@@ -12,7 +12,9 @@ CREATE TABLE IF NOT EXISTS `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS` (
     description = '세션 고유 키: user_pseudo_id.ga_session_id'
   ),
   ga_session_number INT64 OPTIONS(description = '사용자의 몇 번째 세션인지 (1 = 첫 방문)'),
-  hostname STRING OPTIONS(description = 'device.web_info.hostname (www. 제거)'),
+  hostname STRING OPTIONS(
+    description = 'device.web_info.hostname (www. 제거)'
+  ),
   page_location STRING OPTIONS(description = '전체 URL (쿼리 포함)'),
   page_path STRING OPTIONS(
     description = 'page_location의 경로 부분 (쿼리·해시 제외, 끝 슬래시 정리)'

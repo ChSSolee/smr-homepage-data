@@ -17,13 +17,14 @@ VALUES
 """
 
 
-# job 실행을 감싸 TB_LOG_JOB_RUN에 1행 기록. job은 {"rows_affected", "bytes_processed"} 반환(선택)
+# job 실행을 감싸 TB_LOG_JOB_RUN에 1행 기록. job은 {"rows_affected", "bytes_processed", "status"} 반환(선택)
 # 로그 기록 실패는 출력만 하고 job 결과(성공·실패)는 바꾸지 않음
 def run_with_log(job_name: str, job, start_date, end_date):
     started_at = datetime.now(timezone.utc)
     status, error, stats = "SUCCESS", None, {}
     try:
         stats = job(start_date, end_date) or {}
+        status = stats.get("status", status)
     except Exception:
         status, error = "FAILED", traceback.format_exc()[-1000:]
         raise

@@ -1,5 +1,7 @@
 -- TB_L1_GA4_EVENTS 적재: GA4 events_* 평탄화, @start_date~@end_date 날짜 단위 교체
 -- ${BQ_GA4_DATASET}은 SqlJob이 env 값으로 치환. events_intraday_*는 접미사 범위에서 제외됨
+-- DELETE·INSERT를 한 트랜잭션으로 묶음(INSERT 실패 시 DELETE도 되돌림)
+BEGIN TRANSACTION;
 DELETE FROM `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS`
 WHERE event_date BETWEEN @start_date AND @end_date;
 INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS` (
@@ -166,3 +168,4 @@ SELECT event_date,
   ) AS is_test_traffic,
   CURRENT_TIMESTAMP() AS loaded_at
 FROM src;
+COMMIT TRANSACTION;

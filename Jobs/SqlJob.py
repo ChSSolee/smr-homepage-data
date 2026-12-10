@@ -4,10 +4,10 @@ from google.cloud import bigquery
 
 from CONFIG.GcpConfig import GA4_DATASET_ID, client_bq
 
-LOAD_DIR = Path(__file__).resolve().parents[1] / "Data" / "SQL" / "LOAD"
+LOAD_DIR = Path(__file__).resolve().parent / "Queries"
 
 
-# Data/SQL/LOAD/LOAD_<테이블>.sql 실행: @start_date·@end_date 매개변수, ${BQ_GA4_DATASET}은 env 값으로 치환
+# Jobs/Queries/LOAD_<테이블>.sql 실행: @start_date·@end_date 매개변수, ${BQ_GA4_DATASET}은 env 값으로 치환
 class SqlJob:
     def __init__(self, table: str):
         self.table = table

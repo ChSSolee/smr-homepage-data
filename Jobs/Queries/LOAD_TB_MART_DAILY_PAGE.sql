@@ -1,5 +1,7 @@
 -- TB_MART_DAILY_PAGE 적재: 페이지 조회 → 날짜 × 사이트 × 페이지, @start_date~@end_date 교체. 테스트 트래픽 제외
 -- page_group 경로 기준: SMR src/config/cms.ts의 메뉴·상세 주소
+-- DELETE·INSERT를 한 트랜잭션으로 묶음(INSERT 실패 시 DELETE도 되돌림)
+BEGIN TRANSACTION;
 DELETE FROM `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_PAGE`
 WHERE date BETWEEN @start_date AND @end_date;
 INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_PAGE` (
@@ -45,3 +47,4 @@ WHERE event_date BETWEEN @start_date AND @end_date
 GROUP BY date,
   hostname,
   page_path;
+COMMIT TRANSACTION;
