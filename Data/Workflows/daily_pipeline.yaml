@@ -23,7 +23,7 @@ main:
           job: ${job}
           name: "wix_form_submissions"
           dates: ${dates}
-    # GA4 일일 테이블 도착 시각이 일정하지 않음: 30분 간격 최대 6번 재확인 후 실패
+    # GA4 일일 테이블 도착 시각이 일정하지 않음: 30분 간격 최대 10번(약 5시간) 재확인 후 실패
     - ga4_export_check:
         try:
           call: run_job
@@ -35,7 +35,7 @@ main:
             dates: ${dates}
         retry:
           predicate: ${always_retry}
-          max_retries: 6
+          max_retries: 10
           backoff:
             initial_delay: 1800
             max_delay: 1800
