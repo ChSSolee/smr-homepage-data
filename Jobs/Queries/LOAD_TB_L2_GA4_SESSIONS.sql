@@ -27,6 +27,7 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS` (
     is_engaged,
     contact_submits,
     pdf_downloads,
+    cta_clicks,
     toc_clicks,
     crossed_site,
     is_test_traffic,
@@ -89,6 +90,11 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS` (
       ) AS unique_pages,
       SUM(COALESCE(engagement_time_msec, 0)) / 1000 AS engagement_time_sec,
       LOGICAL_OR(COALESCE(session_engaged, FALSE)) AS is_engaged,
+      -- 이벤트 이름은 LOAD_TB_L2_GA4_KEY_EVENTS.sql과 같게 유지. filed_download는 2026-12-09 GTM 오타
+      COUNTIF(event_name = 'contact_submit') AS contact_submits,
+      COUNTIF(event_name IN ('file_download', 'filed_download')) AS pdf_downloads,
+      COUNTIF(event_name = 'cta_click') AS cta_clicks,
+      COUNTIF(event_name = 'click_toc') AS toc_clicks,
       COUNT(
         DISTINCT IF(event_name = 'page_view', hostname, NULL)
       ) > 1 AS crossed_site,
@@ -169,10 +175,10 @@ SELECT DATE(session_start_ts, 'Asia/Seoul') AS session_date,
   unique_pages,
   engagement_time_sec,
   is_engaged,
-  -- GTM 이벤트 확정 후 채움 (문의·PDF·목차)
-  CAST(NULL AS INT64) AS contact_submits,
-  CAST(NULL AS INT64) AS pdf_downloads,
-  CAST(NULL AS INT64) AS toc_clicks,
+  contact_submits,
+  pdf_downloads,
+  cta_clicks,
+  toc_clicks,
   crossed_site,
   is_test_traffic,
   CURRENT_TIMESTAMP() AS loaded_at

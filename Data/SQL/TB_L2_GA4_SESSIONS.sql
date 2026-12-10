@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS` (
   is_engaged BOOL OPTIONS(description = '참여 세션 여부'),
   contact_submits INT64 OPTIONS(description = '문의 접수 이벤트 수'),
   pdf_downloads INT64 OPTIONS(description = 'PDF 다운로드 이벤트 수'),
+  cta_clicks INT64 OPTIONS(description = '버튼 클릭 이벤트 수 (cta_click)'),
   toc_clicks INT64 OPTIONS(description = '목차 클릭 이벤트 수'),
   crossed_site BOOL OPTIONS(description = '세션 안에서 SMR과 Series K를 모두 방문했는지'),
   is_test_traffic BOOL OPTIONS(description = '테스트 트래픽 포함 세션 여부'),

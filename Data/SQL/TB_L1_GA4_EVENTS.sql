@@ -24,13 +24,20 @@ CREATE TABLE IF NOT EXISTS `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS` (
   engagement_time_msec INT64 OPTIONS(description = '참여 시간 (밀리초)'),
   session_engaged BOOL OPTIONS(description = '참여 세션 여부 (session_engaged = 1)'),
   link_url STRING OPTIONS(
-    description = '클릭·다운로드 링크 URL (link_url 또는 GTM 매개변수)'
+    description = '클릭·다운로드 링크 URL (GTM file_download·cta_click 매개변수)'
   ),
-  link_text STRING OPTIONS(description = '클릭한 링크·목차 텍스트'),
-  file_name STRING OPTIONS(description = '다운로드 파일 이름 (PDF 등)'),
+  link_text STRING OPTIONS(description = 'PDF 링크 문구 (GTM file_download 매개변수)'),
+  file_name STRING OPTIONS(
+    description = '다운로드 파일 이름: file_name 매개변수, 없으면 link_url의 dn 값 또는 마지막 경로 (GA4 100자 제한으로 잘릴 수 있음)'
+  ),
   form_id STRING OPTIONS(
     description = '문의 폼 Wix 폼 ID (GTM contact_submit 매개변수)'
   ),
+  click_text STRING OPTIONS(description = '클릭한 버튼 문구 (GTM cta_click 매개변수)'),
+  section_title STRING OPTIONS(
+    description = '클릭한 목차 항목 (GTM click_toc 매개변수, 옛 이름 sectieon_title 포함)'
+  ),
+  percent INT64 OPTIONS(description = '스크롤 깊이 25 / 50 / 75 / 100 (GTM scroll_depth 매개변수)'),
   source STRING OPTIONS(
     description = 'collected_traffic_source.manual_source (이 이벤트에 수집된 UTM·참조 소스)'
   ),

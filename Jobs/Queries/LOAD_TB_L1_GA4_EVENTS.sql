@@ -23,6 +23,9 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS` (
     link_text,
     file_name,
     form_id,
+    click_text,
+    section_title,
+    percent,
     source,
     medium,
     campaign,
@@ -81,7 +84,7 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS` (
         FROM UNNEST(event_params)
         WHERE key = 'session_engaged'
       ) = '1' AS session_engaged,
-      -- GA4 기본 매개변수(향상된 측정). form_id 등 GTM 맞춤 매개변수는 GTM 확정 후 추가
+      -- GTM 이벤트 매개변수 (Data/GoogleTagManager 내보내기 기준)
       (
         SELECT value.string_value
         FROM UNNEST(event_params)
@@ -96,8 +99,34 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS` (
         SELECT value.string_value
         FROM UNNEST(event_params)
         WHERE key = 'file_name'
-      ) AS file_name,
-      CAST(NULL AS STRING) AS form_id,
+      ) AS file_name_param,
+      (
+        SELECT value.string_value
+        FROM UNNEST(event_params)
+        WHERE key = 'form_id'
+      ) AS form_id,
+      (
+        SELECT value.string_value
+        FROM UNNEST(event_params)
+        WHERE key = 'click_text'
+      ) AS click_text,
+      -- 2026-12-10 이전 GTM 태그의 매개변수 이름 오타(sectieon_title) 포함
+      (
+        SELECT value.string_value
+        FROM UNNEST(event_params)
+        WHERE key IN ('section_title', 'sectieon_title')
+        LIMIT 1
+      ) AS section_title,
+      -- GTM 스크롤 깊이 변수는 숫자로 들어오지만 문자열로 바뀌는 경우 대비
+      (
+        SELECT COALESCE(
+            value.int_value,
+            SAFE_CAST(value.string_value AS INT64),
+            CAST(value.double_value AS INT64)
+          )
+        FROM UNNEST(event_params)
+        WHERE key = 'percent'
+      ) AS percent,
       collected_traffic_source.manual_source AS source,
       collected_traffic_source.manual_medium AS medium,
       collected_traffic_source.manual_campaign_name AS campaign,
@@ -146,8 +175,22 @@ SELECT event_date,
   session_engaged,
   link_url,
   link_text,
-  file_name,
+  -- Wix 파일 주소는 해시 이름이라 dn(원래 파일명) 값을 먼저 씀
+  -- GA4가 매개변수 값을 100자에서 자름: 긴 Wix 주소는 끝 '.pdf'가 잘리므로 다운로드 이벤트는 확장자 없이도 마지막 경로 사용
+  COALESCE(
+    file_name_param,
+    REGEXP_EXTRACT(link_url, r'[?&]dn=([^&#]+)'),
+    IF(
+      event_name IN ('file_download', 'filed_download')
+      OR REGEXP_CONTAINS(LOWER(link_url), r'\.pdf($|[?#])'),
+      REGEXP_EXTRACT(link_url, r'/([^/?#]+)(?:[?#]|$)'),
+      NULL
+    )
+  ) AS file_name,
   form_id,
+  NULLIF(TRIM(click_text), '') AS click_text,
+  NULLIF(TRIM(section_title), '') AS section_title,
+  percent,
   source,
   medium,
   campaign,

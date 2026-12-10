@@ -36,7 +36,7 @@ flowchart LR
 | L1 | `TB_L1_GA4_EVENTS` | 이벤트 | 중첩 필드(`event_params` 등) 평탄화, 테스트 트래픽 표시 |
 | L2 | `TB_L2_GA4_SESSIONS` | 세션 | 랜딩·유입·맞춤 채널·세션별 전환 |
 | L2 | `TB_L2_GA4_PAGE_VIEWS` | 페이지 조회 | 이전·다음 페이지, 조회 순서 (이동 경로 분석) |
-| L2 | `TB_L2_GA4_KEY_EVENTS` | 주요 이벤트 | 문의 접수·PDF 다운로드·목차 클릭 + 세션 유입 |
+| L2 | `TB_L2_GA4_KEY_EVENTS` | 주요 이벤트 | 문의 접수·PDF 다운로드·버튼 클릭(버튼 구분)·목차 클릭 + 세션 유입 |
 | MART | `TB_MART_DAILY_SITE` | 날짜 × 사이트 | 스코어카드·추이. 문의는 GA·Wix 기준 둘 다 |
 | MART | `TB_MART_DAILY_PAGE` | 날짜 × 사이트 × 페이지 | 페이지 순위·랜딩·CMS 상세 |
 | MART | `TB_MART_DAILY_ACQUISITION` | 날짜 × 사이트 × 유입 | 채널·UTM 성과 |
@@ -55,4 +55,4 @@ flowchart LR
 - `TB_{계층}_*.sql`: 테이블 생성(DDL). 테이블 하나당 파일 하나, 파일명 = 테이블명. 계층 접두사 `RAW` / `L1` / `L2` / `MART`, 실행 기록은 `LOG`
 - `Jobs/Queries/LOAD_TB_*.sql`: 매일 적재(DML). `@start_date`·`@end_date` 매개변수, 기간 안 날짜를 한 트랜잭션으로 지우고 다시 넣음. `main.py`의 job이 실행
 - `TB_RAW_WIX_FORM_SUBMISSIONS`는 SQL 파일 없이 `Jobs/WixFormSubmissions.py`가 `MERGE`
-- `TB_L2_GA4_KEY_EVENTS`와 이벤트 횟수 컬럼(`contact_submits`·`pdf_downloads`·`toc_clicks`)은 GTM 이벤트 이름·매개변수 확정 후 적재 SQL 작성. 그 전에는 NULL
+- 이벤트 이름·매개변수는 GTM 컨테이너(`Data/GoogleTagManager` 내보내기) 기준: `contact_submit`, `file_download`, `cta_click`, `click_toc`, `scroll_depth`. 2026-12-09~10 GTM 오타 이름(`filed_download`, `sectieon_title`)도 같이 셈

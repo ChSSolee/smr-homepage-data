@@ -18,6 +18,7 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_ACQUISITION` (
     page_views,
     contact_submits,
     pdf_downloads,
+    cta_clicks,
     loaded_at
   )
 SELECT session_date AS date,
@@ -34,6 +35,7 @@ SELECT session_date AS date,
   SUM(page_views) AS page_views,
   SUM(contact_submits) AS contact_submits,
   SUM(pdf_downloads) AS pdf_downloads,
+  SUM(cta_clicks) AS cta_clicks,
   CURRENT_TIMESTAMP() AS loaded_at
 FROM `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS`
 WHERE session_date BETWEEN @start_date AND @end_date

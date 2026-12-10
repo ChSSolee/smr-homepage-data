@@ -15,6 +15,8 @@ JOBS = {
     "l1_ga4_events": SqlJob("TB_L1_GA4_EVENTS"),
     "l2_ga4_sessions": SqlJob("TB_L2_GA4_SESSIONS"),
     "l2_ga4_page_views": SqlJob("TB_L2_GA4_PAGE_VIEWS"),
+    # 세션 유입을 붙이므로 l2_ga4_sessions 뒤에 실행
+    "l2_ga4_key_events": SqlJob("TB_L2_GA4_KEY_EVENTS"),
     "mart_daily_site": SqlJob("TB_MART_DAILY_SITE"),
     "mart_daily_page": SqlJob("TB_MART_DAILY_PAGE"),
     "mart_daily_acquisition": SqlJob("TB_MART_DAILY_ACQUISITION"),

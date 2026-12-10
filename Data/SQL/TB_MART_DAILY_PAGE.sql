@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_PAGE` (
   avg_engagement_sec FLOAT64 OPTIONS(description = '조회당 평균 참여 시간 (초)'),
   pdf_downloads INT64 OPTIONS(description = '이 페이지에서 발생한 PDF 다운로드'),
   contact_submits INT64 OPTIONS(description = '이 페이지에서 발생한 문의 접수 (GA 기준)'),
+  cta_clicks INT64 OPTIONS(description = '이 페이지에서 발생한 버튼 클릭'),
+  toc_clicks INT64 OPTIONS(description = '이 페이지에서 발생한 목차 클릭'),
   loaded_at TIMESTAMP OPTIONS(description = '적재 시각')
 ) PARTITION BY date CLUSTER BY hostname,
 page_path OPTIONS (description = '일 단위 페이지 요약 (테스트 트래픽 제외)');
