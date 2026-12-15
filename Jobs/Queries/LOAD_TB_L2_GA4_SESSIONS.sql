@@ -1,5 +1,5 @@
 -- TB_L2_GA4_SESSIONS 적재: TB_L1_GA4_EVENTS → 세션 1개 = 1행, @start_date~@end_date 세션 시작일 기준 교체
--- 유입: 세션 안 첫 UTM(collected_traffic_source) → 없으면 첫 이벤트의 외부 page_referrer → 둘 다 없으면 (direct)
+-- 유입: 세션 안 첫 collected_traffic_source 값을 그대로 사용(GA4가 UTM·검색·추천을 채움), 없으면 (direct)
 -- DELETE·INSERT를 한 트랜잭션으로 묶음(INSERT 실패 시 DELETE도 되돌림)
 BEGIN TRANSACTION;
 DELETE FROM `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS`
@@ -71,11 +71,6 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS` (
         LIMIT 1
       ) [SAFE_OFFSET(0)] AS utm,
       ARRAY_AGG(
-        page_referrer IGNORE NULLS
-        ORDER BY event_ts
-        LIMIT 1
-      ) [SAFE_OFFSET(0)] AS first_referrer,
-      ARRAY_AGG(
         STRUCT(hostname, device_category, country)
         ORDER BY event_ts
         LIMIT 1
@@ -103,32 +98,14 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS` (
     GROUP BY session_key
   ),
   src AS (
-    SELECT *,
-      REGEXP_REPLACE(LOWER(NET.HOST(first_referrer)), r'^www\.', '') AS referrer_host
+    SELECT *
     FROM agg
     WHERE DATE(session_start_ts, 'Asia/Seoul') BETWEEN @start_date AND @end_date
   ),
   attributed AS (
     SELECT *,
-      CASE
-        WHEN utm.source IS NOT NULL THEN utm.source -- 같은 사이트 안 이동은 유입으로 보지 않음
-        WHEN referrer_host IS NOT NULL
-        AND referrer_host NOT IN (COALESCE(landing.hostname, first_event.hostname)) THEN referrer_host
-        ELSE '(direct)'
-      END AS source_resolved,
-      CASE
-        WHEN utm.source IS NOT NULL THEN COALESCE(utm.medium, '(not set)')
-        WHEN referrer_host IS NOT NULL
-        AND referrer_host NOT IN (COALESCE(landing.hostname, first_event.hostname)) THEN IF(
-          REGEXP_CONTAINS(
-            referrer_host,
-            r'(^|\.)(google|naver|daum|bing|yahoo|duckduckgo|zum)\.'
-          ),
-          'organic',
-          'referral'
-        )
-        ELSE '(none)'
-      END AS medium_resolved,
+      COALESCE(utm.source, '(direct)') AS source_resolved,
+      IF(utm.source IS NULL, '(none)', COALESCE(utm.medium, '(not set)')) AS medium_resolved,
       -- GA4가 UTM 없는 유입에도 '(organic)'·'(referral)' 같은 괄호 값을 넣음 → 실제 캠페인만 남김
       IF(
         utm.source IS NOT NULL AND NOT REGEXP_CONTAINS(COALESCE(utm.campaign, '(not set)'), r'^\(.*\)$'),

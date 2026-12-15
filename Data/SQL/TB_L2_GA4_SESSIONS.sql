@@ -15,8 +15,8 @@ CREATE TABLE IF NOT EXISTS `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_SESSIONS` (
   session_end_ts TIMESTAMP OPTIONS(description = '세션 마지막 이벤트 시각'),
   landing_page_path STRING OPTIONS(description = '세션 첫 page_view 경로'),
   exit_page_path STRING OPTIONS(description = '세션 마지막 page_view 경로'),
-  source STRING OPTIONS(description = '세션 소스 (없으면 (direct))'),
-  medium STRING OPTIONS(description = '세션 매체 (없으면 (none))'),
+  source STRING OPTIONS(description = '세션 소스 (GA4 collected_traffic_source 그대로, 없으면 (direct))'),
+  medium STRING OPTIONS(description = '세션 매체 (GA4 collected_traffic_source 그대로, 없으면 (none))'),
   campaign STRING OPTIONS(description = '세션 캠페인'),
   channel_group STRING OPTIONS(
     description = '맞춤 채널: Naver 검색 / Google 검색 / 기타 검색 / 직접 유입 / SMR↔Series K / 캠페인(UTM) / 추천 / 소셜 / 기타'
