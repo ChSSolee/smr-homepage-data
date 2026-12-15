@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_PAGE` (
   users INT64 OPTIONS(description = '사용자 수'),
   entrances INT64 OPTIONS(description = '이 페이지로 시작한 세션 수 (랜딩)'),
   exits INT64 OPTIONS(description = '이 페이지에서 끝난 세션 수'),
-  avg_engagement_sec FLOAT64 OPTIONS(description = '조회당 평균 참여 시간 (초)'),
   engagement_sec_total FLOAT64 OPTIONS(description = '참여 시간 합계 (초). 기간 평균은 SUM(engagement_sec_total) ÷ SUM(page_views)'),
   pdf_downloads INT64 OPTIONS(description = '이 페이지에서 발생한 PDF 다운로드'),
   contact_submits INT64 OPTIONS(description = '이 페이지에서 발생한 문의 접수 (GA 기준)'),

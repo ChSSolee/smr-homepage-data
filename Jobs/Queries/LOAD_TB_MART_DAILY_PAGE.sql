@@ -14,7 +14,6 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_PAGE` (
     users,
     entrances,
     exits,
-    avg_engagement_sec,
     engagement_sec_total,
     pdf_downloads,
     contact_submits,
@@ -39,7 +38,6 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_MART_DAILY_PAGE` (
       COUNT(DISTINCT user_pseudo_id) AS users,
       COUNTIF(is_landing) AS entrances,
       COUNTIF(is_exit) AS exits,
-      AVG(engagement_time_sec) AS avg_engagement_sec,
       COALESCE(SUM(engagement_time_sec), 0) AS engagement_sec_total
     FROM `smr-homepage.SMR_HOMEPAGE.TB_L2_GA4_PAGE_VIEWS`
     WHERE event_date BETWEEN @start_date AND @end_date
