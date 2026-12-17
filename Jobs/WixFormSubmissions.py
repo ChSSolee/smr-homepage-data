@@ -3,8 +3,8 @@ from datetime import datetime, time, timedelta, timezone
 import requests
 from google.cloud import bigquery
 
-from CONFIG.EnvConfig import WIX_API_KEY, WIX_FORM_NAMESPACE, WIX_SITES
-from CONFIG.GcpConfig import DATASET_ID, client_bq, project_id
+from CONFIG.EnvConfig import WIX_API_KEY_SECRET, WIX_FORM_NAMESPACE, WIX_SITES
+from CONFIG.GcpConfig import DATASET_ID, client_bq, get_secret, project_id
 from Jobs.Common import KST
 
 # Wix Forms 제출 조회 (사이트 단위 호출: Authorization=API 키, wix-site-id 헤더)
@@ -37,8 +37,8 @@ def _parse_ts(value: str | None) -> datetime | None:
 
 
 # createdDate 오름차순으로 100건씩 조회. 커서 대신 마지막 createdDate부터 다시 조회(같은 시각 중복은 id로 제거)
-def _fetch(site_id: str, form_id: str, since: datetime, until: datetime) -> list[dict]:
-    headers = {"Content-Type": "application/json", "Authorization": WIX_API_KEY, "wix-site-id": site_id}
+def _fetch(api_key: str, site_id: str, form_id: str, since: datetime, until: datetime) -> list[dict]:
+    headers = {"Content-Type": "application/json", "Authorization": api_key, "wix-site-id": site_id}
     found, cursor_from = {}, _iso_utc(since)
     while True:
         body = {"query": {
@@ -62,10 +62,11 @@ def _fetch(site_id: str, form_id: str, since: datetime, until: datetime) -> list
 
 # 사이트별 문의 제출 → TB_RAW_WIX_FORM_SUBMISSIONS MERGE. 입력값(이름·이메일·내용)은 저장하지 않음
 def WixFormSubmissions(start_date, end_date):
-    # 키 미발급 시 실패 대신 건너뜀(뒤 GA4 단계가 멈추지 않도록). TB_LOG_JOB_RUN에는 SKIPPED로 기록
-    if not WIX_API_KEY:
-        print("WIX_API_KEY 비어 있음, 건너뜀 (secret.env 또는 Secret Manager 환경변수)")
+    # 시크릿 이름 미지정 시 실패 대신 건너뜀(뒤 GA4 단계가 멈추지 않도록). TB_LOG_JOB_RUN에는 SKIPPED로 기록
+    if not WIX_API_KEY_SECRET:
+        print("WIX_API_KEY_SECRET 비어 있음, 건너뜀 (secret.env 또는 Cloud Run 환경변수)")
         return {"status": "SKIPPED"}
+    api_key = get_secret(WIX_API_KEY_SECRET)
     since = datetime.combine(start_date, time.min, KST)
     until = datetime.combine(end_date + timedelta(days=1), time.min, KST)
 
@@ -74,7 +75,7 @@ def WixFormSubmissions(start_date, end_date):
         if not ids["site_id"] or not ids["form_id"]:
             print(f"{site}: site_id·form_id 없음, 건너뜀")
             continue
-        subs = _fetch(ids["site_id"], ids["form_id"], since, until)
+        subs = _fetch(api_key, ids["site_id"], ids["form_id"], since, until)
         print(f"{site}: {len(subs)}건")
         rows += [{
             "submission_id": s["id"],

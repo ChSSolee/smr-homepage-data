@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import google.auth
-from google.cloud import bigquery
+from google.cloud import bigquery, secretmanager
 from google.oauth2 import service_account
 
 from CONFIG.EnvConfig import config
@@ -29,3 +29,10 @@ def _load_credential():
 credential = _load_credential()
 client_bq = bigquery.Client(credentials=credential,
                             project=project_id, location=location_id)
+
+
+# Secret Manager 비밀값 조회(최신 버전). 로컬·배포 모두 위 인증 사용
+def get_secret(name: str) -> str:
+    client = secretmanager.SecretManagerServiceClient(credentials=credential)
+    res = client.access_secret_version(name=f"projects/{project_id}/secrets/{name}/versions/latest")
+    return res.payload.data.decode("utf-8").strip()
