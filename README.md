@@ -32,7 +32,7 @@ flowchart LR
 | 계층 | 테이블 | 단위 행 | 용도 |
 | --- | --- | --- | --- |
 | 원본 | `analytics_속성ID.events_YYYYMMDD` | 이벤트 | GA4가 만드는 원본. 읽기만 함 |
-| RAW | `TB_RAW_WIX_FORM_SUBMISSIONS` | 문의 제출 | Wix 실제 접수 건수 (개인정보 제외) |
+| RAW | `TB_RAW_WIX_FORM_SUBMISSIONS` | 문의 제출 | Wix 실제 접수 (이름·이메일·회사·문의 내용 포함) |
 | L1 | `TB_L1_GA4_EVENTS` | 이벤트 | 중첩 필드(`event_params` 등) 평탄화, 테스트 트래픽 표시 |
 | L2 | `TB_L2_GA4_SESSIONS` | 세션 | 랜딩·유입·맞춤 채널·세션별 전환 |
 | L2 | `TB_L2_GA4_PAGE_VIEWS` | 페이지 조회 | 이전·다음 페이지, 조회 순서 (이동 경로 분석) |

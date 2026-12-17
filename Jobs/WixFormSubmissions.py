@@ -1,9 +1,10 @@
+import json
 from datetime import datetime, time, timedelta, timezone
 
 import requests
 from google.cloud import bigquery
 
-from CONFIG.EnvConfig import WIX_API_KEY_SECRET, WIX_FORM_NAMESPACE, WIX_SITES
+from CONFIG.EnvConfig import WIX_API_KEY, WIX_API_KEY_SECRET, WIX_FORM_NAMESPACE, WIX_SITES
 from CONFIG.GcpConfig import DATASET_ID, client_bq, get_secret, project_id
 from Jobs.Common import KST
 
@@ -19,12 +20,24 @@ WHEN MATCHED THEN UPDATE SET
   status = S.status,
   updated_ts = S.updated_ts,
   seen = S.seen,
+  last_name = S.last_name,
+  first_name = S.first_name,
+  email = S.email,
+  company = S.company,
+  message = S.message,
+  consent = S.consent,
+  contact_id = S.contact_id,
+  submission_data = SAFE.PARSE_JSON(S.submission_data),
+  raw = SAFE.PARSE_JSON(S.raw),
   loaded_at = CURRENT_TIMESTAMP()
 WHEN NOT MATCHED THEN INSERT
-  (submission_id, site, site_id, form_id, namespace, status, created_ts, created_date, updated_ts, seen, loaded_at)
+  (submission_id, site, site_id, form_id, namespace, status, created_ts, created_date, updated_ts, seen,
+   last_name, first_name, email, company, message, consent, contact_id, submission_data, raw, loaded_at)
 VALUES
   (S.submission_id, S.site, S.site_id, S.form_id, S.namespace, S.status, S.created_ts,
-   DATE(S.created_ts, 'Asia/Seoul'), S.updated_ts, S.seen, CURRENT_TIMESTAMP())
+   DATE(S.created_ts, 'Asia/Seoul'), S.updated_ts, S.seen,
+   S.last_name, S.first_name, S.email, S.company, S.message, S.consent, S.contact_id,
+   SAFE.PARSE_JSON(S.submission_data), SAFE.PARSE_JSON(S.raw), CURRENT_TIMESTAMP())
 """
 
 
@@ -34,6 +47,22 @@ def _iso_utc(dt: datetime) -> str:
 
 def _parse_ts(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
+
+
+# 입력값 → 항목별 컬럼. 필드 키는 폼마다 접미사가 붙어(예: first_name_ab12) 키 이름 일부로 찾음, 문의 내용은 못 찾으면 가장 긴 텍스트
+def _fields(data: dict) -> dict:
+    def find(*words):
+        return next((k for k in data if any(w in k.lower() for w in words)), None)
+    keys = {"last_name": find("last_name", "lastname"), "first_name": find("first_name", "firstname"),
+            "email": find("email"), "company": find("company")}
+    used = {k for k in keys.values() if k}
+    texts = [k for k, v in data.items() if isinstance(v, str) and k not in used]
+    msg_key = find("long_answer", "message", "msg", "inquiry") or max(texts, key=lambda k: len(data[k]), default=None)
+    consent_key = next((k for k, v in data.items() if isinstance(v, bool)), None)
+    out = {col: (str(data[k]) if k and data.get(k) is not None else None) for col, k in keys.items()}
+    out["message"] = data.get(msg_key) if msg_key else None
+    out["consent"] = data.get(consent_key) if consent_key else None
+    return out
 
 
 # createdDate 오름차순으로 100건씩 조회. 커서 대신 마지막 createdDate부터 다시 조회(같은 시각 중복은 id로 제거)
@@ -60,13 +89,13 @@ def _fetch(api_key: str, site_id: str, form_id: str, since: datetime, until: dat
         cursor_from = page[-1]["createdDate"]
 
 
-# 사이트별 문의 제출 → TB_RAW_WIX_FORM_SUBMISSIONS MERGE. 입력값(이름·이메일·내용)은 저장하지 않음
+# 사이트별 문의 제출 → TB_RAW_WIX_FORM_SUBMISSIONS MERGE. 입력값(이름·이메일·회사·내용) 포함
 def WixFormSubmissions(start_date, end_date):
-    # 시크릿 이름 미지정 시 실패 대신 건너뜀(뒤 GA4 단계가 멈추지 않도록). TB_LOG_JOB_RUN에는 SKIPPED로 기록
-    if not WIX_API_KEY_SECRET:
-        print("WIX_API_KEY_SECRET 비어 있음, 건너뜀 (secret.env 또는 Cloud Run 환경변수)")
+    # 키·시크릿 이름 둘 다 없으면 실패 대신 건너뜀(뒤 GA4 단계가 멈추지 않도록). TB_LOG_JOB_RUN에는 SKIPPED로 기록
+    if not WIX_API_KEY and not WIX_API_KEY_SECRET:
+        print("WIX_API_KEY·WIX_API_KEY_SECRET 비어 있음, 건너뜀 (secret.env 또는 Cloud Run 환경변수)")
         return {"status": "SKIPPED"}
-    api_key = get_secret(WIX_API_KEY_SECRET)
+    api_key = WIX_API_KEY or get_secret(WIX_API_KEY_SECRET)
     since = datetime.combine(start_date, time.min, KST)
     until = datetime.combine(end_date + timedelta(days=1), time.min, KST)
 
@@ -87,6 +116,10 @@ def WixFormSubmissions(start_date, end_date):
             "created_ts": _parse_ts(s.get("createdDate")),
             "updated_ts": _parse_ts(s.get("updatedDate")),
             "seen": s.get("seen"),
+            **_fields(s.get("submissions") or {}),
+            "contact_id": s.get("contactId"),
+            "submission_data": json.dumps(s.get("submissions") or {}, ensure_ascii=False),
+            "raw": json.dumps(s, ensure_ascii=False),
         } for s in subs]
 
     if not rows:
@@ -97,6 +130,9 @@ def WixFormSubmissions(start_date, end_date):
         ("submission_id", "STRING"), ("site", "STRING"), ("site_id", "STRING"),
         ("form_id", "STRING"), ("namespace", "STRING"), ("status", "STRING"),
         ("created_ts", "TIMESTAMP"), ("updated_ts", "TIMESTAMP"), ("seen", "BOOL"),
+        ("last_name", "STRING"), ("first_name", "STRING"), ("email", "STRING"), ("company", "STRING"),
+        ("message", "STRING"), ("consent", "BOOL"), ("contact_id", "STRING"),
+        ("submission_data", "STRING"), ("raw", "STRING"),
     ]
     param = bigquery.ArrayQueryParameter("rows", "STRUCT", [
         bigquery.StructQueryParameter(None, *[
