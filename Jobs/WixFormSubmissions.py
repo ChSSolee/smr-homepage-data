@@ -4,7 +4,7 @@ from datetime import datetime, time, timedelta, timezone
 import requests
 from google.cloud import bigquery
 
-from CONFIG.EnvConfig import WIX_API_KEY, WIX_API_KEY_SECRET, WIX_FORM_NAMESPACE, WIX_SITES
+from CONFIG.EnvConfig import WIX_API_KEY, WIX_FORM_NAMESPACE, WIX_SITES
 from CONFIG.GcpConfig import DATASET_ID, client_bq, get_secret, project_id
 from Jobs.Common import KST
 
@@ -91,11 +91,12 @@ def _fetch(api_key: str, site_id: str, form_id: str, since: datetime, until: dat
 
 # 사이트별 문의 제출 → TB_RAW_WIX_FORM_SUBMISSIONS MERGE. 입력값(이름·이메일·회사·내용) 포함
 def WixFormSubmissions(start_date, end_date):
-    # 키·시크릿 이름 둘 다 없으면 실패 대신 건너뜀(뒤 GA4 단계가 멈추지 않도록). TB_LOG_JOB_RUN에는 SKIPPED로 기록
-    if not WIX_API_KEY and not WIX_API_KEY_SECRET:
-        print("WIX_API_KEY·WIX_API_KEY_SECRET 비어 있음, 건너뜀 (secret.env 또는 Cloud Run 환경변수)")
+    # 값이 없으면 실패 대신 건너뜀(뒤 GA4 단계가 멈추지 않도록). TB_LOG_JOB_RUN에는 SKIPPED로 기록
+    if not WIX_API_KEY:
+        print("WIX_API_KEY 비어 있음, 건너뜀 (secret.env 또는 Cloud Run 환경변수)")
         return {"status": "SKIPPED"}
-    api_key = WIX_API_KEY or get_secret(WIX_API_KEY_SECRET)
+    # 보통은 시크릿 이름. Wix 토큰(IST.로 시작)이 바로 들어오면(Cloud Run 시크릿 주입) 그대로 사용
+    api_key = WIX_API_KEY if WIX_API_KEY.startswith("IST.") else get_secret(WIX_API_KEY)
     since = datetime.combine(start_date, time.min, KST)
     until = datetime.combine(end_date + timedelta(days=1), time.min, KST)
 
