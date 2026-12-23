@@ -23,7 +23,8 @@ main:
           job: ${job}
           name: "wix_form_submissions"
           dates: ${dates}
-    # GA4 일일 테이블 도착 시각이 일정하지 않음: 30분 간격 최대 10번(약 5시간) 재확인 후 실패
+    # GA4 일일 테이블 도착 시각이 일정하지 않음: 30분 간격 최대 10번(약 5시간) 재확인
+    # 그래도 없으면 실패시키지 않고 이미 도착한 날짜만 적재. 미도착 날짜는 다음 날 실행이 채움
     - ga4_export_check:
         try:
           call: run_job
@@ -40,6 +41,14 @@ main:
             initial_delay: 1800
             max_delay: 1800
             multiplier: 1
+        except:
+          as: e
+          steps:
+            - log_ga4_missing:
+                call: sys.log
+                args:
+                  severity: WARNING
+                  text: "GA4 어제 일일 테이블 미도착: 도착한 날짜만 적재하고 계속 진행"
     - l1:
         call: run_job
         args:
