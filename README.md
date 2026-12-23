@@ -45,7 +45,9 @@ flowchart LR
 ## 적재 규칙
 
 - 최근 5일을 날짜(파티션) 단위로 지우고 다시 넣음. GA4 일일 테이블은 도착 시각이 일정하지 않고(하루 넘게 늦기도 함) 최대 72시간까지 다시 갱신될 수 있어서
-- 어제 테이블이 재확인(30분 간격 10번) 후에도 없으면 도착한 날짜만 적재하고 계속 진행. 미도착 날짜는 다음 날 실행이 채움. `events_intraday_*`는 쓰지 않음
+- GA4 원본은 날짜별로 일일 테이블(`events_YYYYMMDD`) 우선, 미도착 날짜는 `events_intraday_YYYYMMDD`(스트리밍 잠정치)로 적재. 일일 테이블이 오면 다음 실행에서 정식 데이터로 교체됨. GA4 스트리밍 내보내기가 켜져 있어야 함
+- intraday에는 `session_traffic_source_last_click`·`traffic_source`·`is_active_user`가 비어 있음. 적재 SQL은 이 필드를 쓰지 않음(유입은 `collected_traffic_source`)
+- 어제 원본이 일일·intraday 모두 없으면 30분 간격 2번 재확인 후 있는 날짜만 적재하고 계속 진행
 - 같은 날짜를 여러 번 돌려도 결과가 같음(멱등). Wix 제출은 `submission_id` 기준 `MERGE`
 - 테스트 트래픽(`is_test_traffic`): 운영 도메인(`smartmediarep.com`, `seriesk.tv`) 외 호스트, `tagassistant.google.com` 유입. MART에서는 제외
 - `TB_L1_GA4_EVENTS`는 파티션 필터 필수(`require_partition_filter`). 날짜 조건 없는 전체 조회 방지

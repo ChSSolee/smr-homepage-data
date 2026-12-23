@@ -1,5 +1,15 @@
 -- TB_L1_GA4_EVENTS 적재: GA4 events_* 평탄화, @start_date~@end_date 날짜 단위 교체
--- ${BQ_GA4_DATASET}은 SqlJob이 env 값으로 치환. events_intraday_*는 접미사 범위에서 제외됨
+-- ${BQ_GA4_DATASET}은 SqlJob이 env 값으로 치환
+-- 일일 테이블(events_YYYYMMDD) 우선, 미도착 날짜는 events_intraday_YYYYMMDD(스트리밍 잠정치)로 대신 적재
+-- 일일 테이블 도착 시 GA4가 같은 날짜 intraday를 지우고, 다음 실행이 최근 N일을 다시 넣으며 정식 데이터로 교체됨
+-- 일일 도착 날짜 목록을 변수로 고정해 와일드카드 테이블 범위 축소가 동작하게 함
+DECLARE daily_suffixes ARRAY<STRING> DEFAULT (
+  SELECT ARRAY_AGG(table_name)
+  FROM `smr-homepage.${BQ_GA4_DATASET}.INFORMATION_SCHEMA.TABLES`
+  WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
+    AND table_name BETWEEN CONCAT('events_', FORMAT_DATE('%Y%m%d', @start_date))
+      AND CONCAT('events_', FORMAT_DATE('%Y%m%d', @end_date))
+);
 -- DELETE·INSERT를 한 트랜잭션으로 묶음(INSERT 실패 시 DELETE도 되돌림)
 BEGIN TRANSACTION;
 DELETE FROM `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS`
@@ -140,6 +150,11 @@ INSERT INTO `smr-homepage.SMR_HOMEPAGE.TB_L1_GA4_EVENTS` (
       geo.city AS city
     FROM `smr-homepage.${BQ_GA4_DATASET}.events_*`
     WHERE _TABLE_SUFFIX BETWEEN FORMAT_DATE('%Y%m%d', @start_date) AND FORMAT_DATE('%Y%m%d', @end_date)
+      OR (
+        _TABLE_SUFFIX BETWEEN CONCAT('intraday_', FORMAT_DATE('%Y%m%d', @start_date))
+          AND CONCAT('intraday_', FORMAT_DATE('%Y%m%d', @end_date))
+        AND CONCAT('events_', SUBSTR(_TABLE_SUFFIX, 10)) NOT IN UNNEST(COALESCE(daily_suffixes, []))
+      )
   )
 SELECT event_date,
   event_ts,
